@@ -13,6 +13,8 @@ import type { TileColor } from '../game/types'
 import { MIN_PLAYERS } from '../room/protocol'
 import type { RoomState } from '../room/roomLogic'
 import type { ClientMessage } from '../room/protocol'
+import { RulesModal } from '../components/RulesModal'
+import { isMuted, playPlace, setMuted } from '../lib/sound'
 
 type RoomScreenProps = {
   state: RoomState
@@ -38,6 +40,9 @@ export function RoomScreen({ state, error, onSend, onLeave }: RoomScreenProps) {
   const game = state.game
   const currentName = state.currentPlayerId ? playerName(state, state.currentPlayerId) : null
   const [draftStep, setDraftStep] = useState<DraftStep>({ kind: 'pick-source' })
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const [muted, setMutedState] = useState(isMuted())
+  const [log, setLog] = useState<string[]>([])
   const turnToken = `${game?.round ?? 0}-${state.currentPlayerId ?? ''}`
   const [draftTurn, setDraftTurn] = useState('')
   const inGame = state.phase !== 'lobby'
@@ -134,6 +139,8 @@ export function RoomScreen({ state, error, onSend, onLeave }: RoomScreenProps) {
   function submitDraft(
     message: Omit<Extract<ClientMessage, { type: 'draft' }>, 'type'>,
   ) {
+    setLog((prev) => [`You drafted ${message.color} to ${message.lineIndex === null ? 'the floor' : `line ${message.lineIndex + 1}`}`, ...prev].slice(0, 8))
+    playPlace()
     onSend({ type: 'draft', ...message })
     resetDraft()
   }
@@ -155,9 +162,11 @@ export function RoomScreen({ state, error, onSend, onLeave }: RoomScreenProps) {
           {!inGame ? <p className="eyebrow">Room</p> : null}
           <p className="room-code">{state.roomCode}</p>
         </div>
-        <button type="button" className="btn ghost compact" onClick={onLeave}>
-          Leave
-        </button>
+        <span className="toolbar">
+          <button type="button" className="btn ghost compact" onClick={() => setRulesOpen(true)}>Rules</button>
+          <button type="button" className="btn ghost compact" onClick={() => { const n = !muted; setMuted(n); setMutedState(n) }} aria-pressed={muted}>{muted ? 'Unmute' : 'Mute'}</button>
+          <button type="button" className="btn ghost compact" onClick={onLeave}>Leave</button>
+        </span>
       </header>
 
       {error ? <p className="error-banner">{error}</p> : null}
@@ -340,6 +349,10 @@ export function RoomScreen({ state, error, onSend, onLeave }: RoomScreenProps) {
           )}
         </div>
       ) : null}
+      {inGame && game?.phase === 'drafting' ? (
+        <div className="panel log-panel"><h3>Move log</h3>{log.length === 0 ? <p className="hint">Your moves will appear here.</p> : <ol className="move-log">{log.map((e, i) => <li key={i}>{e}</li>)}</ol>}</div>
+      ) : null}
+      <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </section>
   )
 }

@@ -118,20 +118,20 @@ export function LocalScreen({ onLeave }: { onLeave: () => void }) {
 
   const selectedFactoryIndex = draftStep.kind !== 'pick-source' ? (draftStep.source === 'center' ? -1 : (draftStep.factoryIndex ?? null)) : null
   const orderedPlayers = [current, ...lg.players.filter((p) => p.id !== current.id)]
+  const isGameOver = game.phase === 'gameOver'
+  const winnerNames = (game.winnerIds ?? []).map((id) => lg.players.find((p) => p.id === id)?.name ?? 'Player')
+  const gameOverLabel = winnerNames.length > 1 ? `Game over — tie: ${winnerNames.join(' & ')}` : winnerNames.length === 1 ? `Game over — ${winnerNames[0]} wins!` : 'Game over'
 
   return (
     <section className="screen room in-game local-game">
-      <header className="room-header compact"><div><p className="eyebrow">Local game</p><p className="room-code">Round {game.round}</p></div>{toolbar}</header>
-
-      <div className={`status-bar wide-hud${!current.isAI ? ' your-turn' : ''}`} role="status">
-        <div className="status-main">
-          <span className="status-round">Round {game.round} · {game.phase === 'gameOver' ? 'Game over' : 'Drafting'}</span>
-          <strong className="your-turn-label">{current.isAI ? `${current.name} is thinking…` : humans.length <= 1 ? 'Your turn' : `${current.name}'s turn — this device`}</strong>
-          <span className="hud-hint">{draftStep.kind === 'pick-source' && !isAiTurn ? 'Step 1: choose a factory or the center.' : draftStep.kind === 'pick-color' ? 'Step 2: choose a color.' : draftStep.kind === 'pick-line' ? `Step 3: choose a pattern line for ${colorLabel((draftStep as { color: TileColor }).color)}.` : ''}</span>
-        </div>
+      <div className={`top-bar${!isGameOver && !current.isAI ? ' your-turn' : ''}`} role="status">
+        <span className="status-round">Local · Round {game.round}{isGameOver ? ' · Final' : ''}</span>
+        <strong className="your-turn-label">{isGameOver ? gameOverLabel : current.isAI ? `${current.name} is thinking…` : humans.length <= 1 ? 'Your turn' : `${current.name}'s turn`}</strong>
+        {!isGameOver ? <span className="hud-hint">{draftStep.kind === 'pick-source' && !isAiTurn ? 'Step 1: choose a factory or the center.' : draftStep.kind === 'pick-color' ? 'Step 2: choose a color.' : draftStep.kind === 'pick-line' ? `Step 3: choose a pattern line for ${colorLabel((draftStep as { color: TileColor }).color)}.` : ''}</span> : <span className="hud-hint">Final scores below.</span>}
         <div className="player-chips" aria-label="Scores">
-          {lg.players.map((p) => (<span key={p.id} className={`player-chip${p.id === current.id ? ' active' : ''}`}>{p.name}{p.isAI ? ' 🤖' : ''} · {game.boards[p.id]?.score ?? 0} pts</span>))}
+          {lg.players.map((p) => (<span key={p.id} className={`player-chip${!isGameOver && p.id === current.id ? ' active' : ''}`}>{p.name}{p.isAI ? ' 🤖' : ''} · {game.boards[p.id]?.score ?? 0} pts</span>))}
         </div>
+        {toolbar}
       </div>
 
       {needHandover ? (
@@ -153,22 +153,24 @@ export function LocalScreen({ onLeave }: { onLeave: () => void }) {
       ) : (
         <>
           {!needHandover && !isAiTurn && draftStep.kind === 'pick-color' ? (
-            <div className="panel draft-panel"><p>Take all tiles of one color. The rest of that factory goes to the center.</p>
-              <div className="color-choices">{colorChoices.map(({ color, count: n }) => (<button key={color} type="button" className="color-choice" onClick={() => selectColor(color)}><Tile color={color} size={32} /><span>{colorLabel(color)} ×{n}</span></button>))}</div>
+            <div className="draft-strip"><span className="draft-strip-label">Take all of one color:</span>
+              <div className="color-choices">{colorChoices.map(({ color, count: n }) => (<button key={color} type="button" className="color-choice" onClick={() => selectColor(color)}><Tile color={color} size={24} /><span>{colorLabel(color)} ×{n}</span></button>))}</div>
               <button type="button" className="btn ghost compact" onClick={() => setDraftStep({ kind: 'pick-source' })}>Back</button>
             </div>
           ) : null}
-          {!needHandover && !isAiTurn && draftStep.kind === 'pick-line' ? (<div className="panel draft-panel"><p>Pattern lines that can hold {colorLabel(draftStep.color)} are highlighted on {current.name}'s board below.</p><button type="button" className="btn ghost compact" onClick={() => setDraftStep({ kind: 'pick-color', source: draftStep.source, factoryIndex: draftStep.factoryIndex })}>Back</button></div>) : null}
+          {!needHandover && !isAiTurn && draftStep.kind === 'pick-line' ? (<div className="draft-strip"><span className="draft-strip-label">Highlighted lines on {current.name}&apos;s board can hold {colorLabel(draftStep.color)}.</span><button type="button" className="btn ghost compact" onClick={() => setDraftStep({ kind: 'pick-color', source: draftStep.source, factoryIndex: draftStep.factoryIndex })}>Back</button></div>) : null}
 
-          <div className={needHandover ? 'blurred' : undefined} aria-hidden={needHandover || undefined}>
-            <FactoryDisplay factories={game.factories ?? []} center={game.center ?? []} centerHasStartingMarker={game.centerHasStartingMarker} interactive={!isAiTurn && !needHandover && draftStep.kind === 'pick-source'} selectedFactoryIndex={selectedFactoryIndex} onSelectFactory={(i) => setDraftStep({ kind: 'pick-color', source: 'factory', factoryIndex: i })} onSelectCenter={() => setDraftStep({ kind: 'pick-color', source: 'center' })} />
+          <div className="game-layout">
+            <div className={needHandover ? 'blurred factory-col' : 'factory-col'} aria-hidden={needHandover || undefined}>
+              <FactoryDisplay factories={game.factories ?? []} center={game.center ?? []} centerHasStartingMarker={game.centerHasStartingMarker} interactive={!isAiTurn && !needHandover && draftStep.kind === 'pick-source'} selectedFactoryIndex={selectedFactoryIndex} onSelectFactory={(i) => setDraftStep({ kind: 'pick-color', source: 'factory', factoryIndex: i })} onSelectCenter={() => setDraftStep({ kind: 'pick-color', source: 'center' })} />
+            </div>
+            <div className="boards-col">
+              <div className="boards-stack">
+                {orderedPlayers.map((p) => (<PlayerBoardView key={p.id} name={p.name + (p.isAI ? ' 🤖' : '')} board={game.boards[p.id] ?? emptyBoard()} compact={p.id !== current.id} highlight={p.id === current.id} isCurrent={p.id === current.id && game.phase === 'drafting'} selectableLines={!isAiTurn && !needHandover && p.id === current.id && draftStep.kind === 'pick-line' ? lineChoices : undefined} onSelectLine={!isAiTurn && !needHandover && p.id === current.id && draftStep.kind === 'pick-line' ? (line) => submit({ source: draftStep.source, factoryIndex: draftStep.factoryIndex, color: draftStep.color, lineIndex: line }) : undefined} />))}
+              </div>
+              <details className="log-details"><summary>Move log ({lg.log.length})</summary><ol className="move-log">{[...lg.log].reverse().slice(0, 8).map((entry, i) => (<li key={`${i}-${entry}`}>{entry}</li>))}</ol></details>
+            </div>
           </div>
-
-          <div className="boards-stack">
-            {orderedPlayers.map((p) => (<PlayerBoardView key={p.id} name={p.name + (p.isAI ? ' 🤖' : '')} board={game.boards[p.id] ?? emptyBoard()} compact={p.id !== current.id} highlight={p.id === current.id} isCurrent={p.id === current.id && game.phase === 'drafting'} selectableLines={!isAiTurn && !needHandover && p.id === current.id && draftStep.kind === 'pick-line' ? lineChoices : undefined} onSelectLine={!isAiTurn && !needHandover && p.id === current.id && draftStep.kind === 'pick-line' ? (line) => submit({ source: draftStep.source, factoryIndex: draftStep.factoryIndex, color: draftStep.color, lineIndex: line }) : undefined} />))}
-          </div>
-
-          <div className="panel log-panel"><h3>Move log</h3><ol className="move-log">{[...lg.log].reverse().slice(0, 8).map((entry, i) => (<li key={`${i}-${entry}`}>{entry}</li>))}</ol></div>
         </>
       )}
       <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />

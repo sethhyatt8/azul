@@ -154,3 +154,77 @@ button.tile:hover .tile-art { transform: translateY(-1px); }
   .room-code { font-size: 34px; }
   .status-bar.wide-hud { flex-direction: column; align-items: flex-start; }
 }
+
+/* --- Compact laptop layout (polish-v2 follow-up) --- */
+.azul-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 1560px; margin: 10px auto 0; padding: 0 16px; }
+.azul-bar strong { font-size: 18px; }
+.azul-bar form { margin-left: auto; }
+.screen { gap: 10px; }
+.screen.room.in-game { gap: 6px; }
+.top-bar { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 6px 10px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); box-shadow: 0 2px 8px rgba(90,60,20,0.07); font-size: 14px; }
+.top-bar.your-turn { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); animation: turn-bar-flash 1.2s ease-out; }
+.top-bar .toolbar { margin-left: auto; flex-wrap: nowrap; }
+.top-bar .btn.compact { padding: 5px 10px; font-size: 13px; border-radius: 9px; white-space: nowrap; }
+.top-bar .player-chips { flex-wrap: nowrap; overflow-x: auto; }
+.top-bar .player-chip { font-size: 12px; padding: 3px 8px; }
+.top-bar .hud-hint { white-space: nowrap; }
+.draft-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 14px; color: var(--ink); }
+.draft-strip-label { font-weight: 600; }
+.color-choices { gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+.color-choice { flex-direction: row; gap: 6px; padding: 5px 10px; min-height: 40px; white-space: nowrap; }
+.game-layout { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.boards-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.factory-col { min-width: 0; }
+.log-details { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 6px 10px; font-size: 13px; color: var(--muted); }
+.log-details summary { cursor: pointer; font-weight: 700; color: var(--ink); min-height: 28px; display: flex; align-items: center; }
+.log-details .move-log { font-size: 13px; margin-top: 4px; }
+.factory-area { gap: 8px; padding: 10px; border-radius: 16px; }
+.factory-hint { font-size: 12px; }
+.factory-grid { gap: 8px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.factory { min-height: 66px; padding: 12px 6px 6px; gap: 4px; }
+.center-pool h3 { margin-bottom: 4px; font-size: 15px; display: inline-block; margin-right: 8px; }
+.center-select { min-height: 44px; padding: 6px 8px; gap: 4px; border-radius: 14px; }
+.center-marker-hint { margin-bottom: 4px; font-size: 12px; }
+.player-board { padding: 8px 10px; --tile-slot: 23px; --board-gap: 8px; border-radius: 14px; }
+.player-board.compact { --tile-slot: 19px; }
+.player-board-header { margin-bottom: 2px; }
+.player-board-header h3 { font-size: 15px; }
+.board-labels { margin-bottom: 2px; font-size: 10px; }
+.board-rows { gap: 3px; }
+.board-row { column-gap: 3px; }
+.pattern-line-hit { gap: 3px; }
+.floor-line { margin-top: 6px; padding-top: 6px; gap: 6px; }
+.floor-slot { min-width: 20px; }
+.floor-slot.empty { width: 20px; height: 20px; }
+.panel { padding: 12px; gap: 8px; border-radius: 14px; }
+.btn { padding: 10px 16px; }
+.btn.big { padding: 12px 18px; font-size: 16px; }
+.handover { padding: 14px; gap: 8px; }
+.home-hero { padding: 8px 4px 0; gap: 6px; }
+.home-hero h1 { font-size: 44px; }
+.local-setup { max-width: 680px; margin: 0 auto; width: 100%; }
+.local-setup h1 { font-size: 34px; }
+.setup-panel { gap: 10px !important; }
+.finale { max-width: 760px; }
+@media (min-width: 900px) {
+  .game-layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .factory-grid { grid-template-columns: repeat(3, 1fr); }
+  .boards-stack { gap: 8px; }
+  .home { max-width: 640px; }
+}
+@media (min-width: 900px) and (max-width: 1200px) {
+  .game-layout { grid-template-columns: 290px minmax(0, 1fr); }
+  .player-board { --tile-slot: 21px; }
+  .player-board.compact { --tile-slot: 18px; }
+}
+@media (max-width: 899px) {
+  .top-bar .hud-hint { white-space: normal; }
+  .top-bar .player-chips { flex-wrap: wrap; overflow-x: visible; }
+  .top-bar .toolbar { margin-left: 0; flex-wrap: wrap; }
+}
+@media (max-width: 520px) {
+  .player-board { --tile-slot: 23px; padding: 8px; }
+  .player-board.compact { --tile-slot: 19px; }
+  .factory { min-height: 60px; }
+  .top-bar { font-size: 13px; padding: 6px 8px; }
+}

@@ -157,17 +157,16 @@ export function RoomScreen({ state, error, onSend, onLeave }: RoomScreenProps) {
   return (
     <section className={`screen room${inGame ? ' in-game' : ''}`}>
       {showTurnFlash ? <div key={turnToken} className="turn-flash-overlay" aria-hidden="true" /> : null}
-      <header className={`room-header${inGame ? ' compact' : ''}`}>
-        <div>
-          {!inGame ? <p className="eyebrow">Room</p> : null}
-          <p className="room-code">{state.roomCode}</p>
-        </div>
-        <span className="toolbar">
-          <button type="button" className="btn ghost compact" onClick={() => setRulesOpen(true)}>Rules</button>
-          <button type="button" className="btn ghost compact" onClick={() => { const n = !muted; setMuted(n); setMutedState(n) }} aria-pressed={muted}>{muted ? 'Unmute' : 'Mute'}</button>
-          <button type="button" className="btn ghost compact" onClick={onLeave}>Leave</button>
-        </span>
-      </header>
+      {!inGame ? (
+        <header className="room-header">
+          <div><p className="eyebrow">Room</p><p className="room-code">{state.roomCode}</p></div>
+          <span className="toolbar">
+            <button type="button" className="btn ghost compact" onClick={() => setRulesOpen(true)}>Rules</button>
+            <button type="button" className="btn ghost compact" onClick={() => { const n = !muted; setMuted(n); setMutedState(n) }} aria-pressed={muted}>{muted ? 'Unmute' : 'Mute'}</button>
+            <button type="button" className="btn ghost compact" onClick={onLeave}>Leave</button>
+          </span>
+        </header>
+      ) : null}
 
       {error ? <p className="error-banner">{error}</p> : null}
 
@@ -204,113 +203,49 @@ export function RoomScreen({ state, error, onSend, onLeave }: RoomScreenProps) {
         </div>
       ) : null}
 
+      {game && (state.phase === 'drafting' || state.phase === 'gameOver') ? (
+        <div key={showTurnFlash ? turnToken : 'bar'} className={`top-bar${showTurnFlash ? ' your-turn' : ''}`} role="status">
+          <span className="status-round">{state.roomCode} · Round {game.round}{state.phase === 'gameOver' ? ' · Final' : ''}</span>
+          {state.phase === 'gameOver' ? (
+            <strong className="your-turn-label">{(game.winnerIds?.length ?? 0) > 1 ? `Game over — tie: ${(game.winnerIds ?? []).map((id) => playerName(state, id)).join(' & ')}` : `Game over — ${playerName(state, game.winnerIds?.[0] ?? '')} wins!`}</strong>
+          ) : state.isMyTurn ? (<strong className="your-turn-label">Your turn</strong>) : (<span>{currentName}&apos;s turn</span>)}
+          {state.phase === 'gameOver' ? <span className="hud-hint">Final scores below.</span> : state.isMyTurn ? (
+            <span className="hud-hint">{activeDraftStep.kind === 'pick-source' && 'Step 1: choose a factory or the center.'}{activeDraftStep.kind === 'pick-color' && 'Step 2: choose a color.'}{activeDraftStep.kind === 'pick-line' && `Step 3: choose a pattern line for ${colorLabel(activeDraftStep.color)}.`}</span>
+          ) : null}
+          <div className="player-chips" aria-label="Scores">
+            {state.players.map((player) => (<span key={player.id} className={`player-chip${state.phase === 'drafting' && player.id === state.currentPlayerId ? ' active' : ''}${player.id === state.selfId ? ' you' : ''}`}>{player.name} · {game.boards[player.id]?.score ?? 0}</span>))}
+          </div>
+          <span className="toolbar">
+            <button type="button" className="btn ghost compact" onClick={() => setRulesOpen(true)}>Rules</button>
+            <button type="button" className="btn ghost compact" onClick={() => { const n = !muted; setMuted(n); setMutedState(n) }} aria-pressed={muted}>{muted ? 'Unmute' : 'Mute'}</button>
+            <button type="button" className="btn ghost compact" onClick={onLeave}>Leave</button>
+          </span>
+        </div>
+      ) : null}
+
       {game && state.phase === 'drafting' ? (
         <>
-          <div
-            key={showTurnFlash ? turnToken : 'waiting'}
-            className={`status-bar${showTurnFlash ? ' your-turn' : ''}`}
-          >
-            <div className="status-main">
-              <span className="status-round">Round {game.round}</span>
-              {state.isMyTurn ? (
-                <strong className="your-turn-label">Your turn</strong>
-              ) : (
-                <span>{currentName}&apos;s turn</span>
-              )}
-            </div>
-            <div className="player-chips" aria-label="Scores">
-              {state.players.map((player) => (
-                <span
-                  key={player.id}
-                  className={`player-chip${player.id === state.currentPlayerId ? ' active' : ''}${player.id === state.selfId ? ' you' : ''}`}
-                >
-                  {player.name} · {game.boards[player.id]?.score ?? 0}
-                </span>
-              ))}
-            </div>
-            {state.isMyTurn ? (
-              <p className="hint draft-hint">
-                {activeDraftStep.kind === 'pick-source' && 'Step 1: choose a factory or the center.'}
-                {activeDraftStep.kind === 'pick-color' && 'Step 2: choose which color to take (all tiles of that color).'}
-                {activeDraftStep.kind === 'pick-line' &&
-                  `Step 3: choose a pattern line for your ${colorLabel(activeDraftStep.color)} tiles.`}
-              </p>
-            ) : null}
-          </div>
-
           {state.isMyTurn && activeDraftStep.kind === 'pick-color' ? (
-            <div className="panel draft-panel">
-              <p>Take all tiles of one color. Other colors from this factory go to the center.</p>
-              <div className="color-choices">
-                {colorChoices.map(({ color, count }) => (
-                  <button
-                    key={color}
-                    type="button"
-                    className="color-choice"
-                    onClick={() => selectColor(color)}
-                  >
-                    <Tile color={color} size={32} />
-                    <span>
-                      {colorLabel(color)} ×{count}
-                    </span>
-                  </button>
+            <div className="draft-strip"><span className="draft-strip-label">Take all of one color:</span>
+              <div className="color-choices">{colorChoices.map(({ color, count }) => (<button key={color} type="button" className="color-choice" onClick={() => selectColor(color)}><Tile color={color} size={24} /><span>{colorLabel(color)} ×{count}</span></button>))}</div>
+              <button type="button" className="btn ghost compact" onClick={resetDraft}>Back</button>
+            </div>
+          ) : null}
+          {state.isMyTurn && activeDraftStep.kind === 'pick-line' ? (
+            <div className="draft-strip"><span className="draft-strip-label">Highlighted lines can hold {colorLabel(activeDraftStep.color)}.</span><button type="button" className="btn ghost compact" onClick={() => updateDraftStep({ kind: 'pick-color', source: activeDraftStep.source, factoryIndex: activeDraftStep.factoryIndex })}>Back</button></div>
+          ) : null}
+          <div className="game-layout">
+            <div className="factory-col">
+              <FactoryDisplay factories={game.factories ?? []} center={game.center ?? []} centerHasStartingMarker={game.centerHasStartingMarker} interactive={state.isMyTurn && activeDraftStep.kind === 'pick-source'} selectedFactoryIndex={selectedFactoryIndex} onSelectFactory={selectFactory} onSelectCenter={selectCenter} />
+            </div>
+            <div className="boards-col">
+              <div className="boards-stack">
+                {boardPlayers.map((player) => (
+                  <PlayerBoardView key={player.id} name={player.name} board={game.boards[player.id] ?? emptyBoard()} compact={player.id !== state.selfId} highlight={player.id === state.selfId} isCurrent={player.id === state.currentPlayerId} selectableLines={state.isMyTurn && player.id === state.selfId && activeDraftStep.kind === 'pick-line' ? lineChoices : undefined} onSelectLine={state.isMyTurn && player.id === state.selfId && activeDraftStep.kind === 'pick-line' ? selectLine : undefined} />
                 ))}
               </div>
-              <button type="button" className="btn ghost compact" onClick={resetDraft}>
-                Back
-              </button>
+              <details className="log-details"><summary>Move log ({log.length})</summary>{log.length === 0 ? <p className="hint">Your moves will appear here.</p> : <ol className="move-log">{log.map((e, i) => <li key={i}>{e}</li>)}</ol>}</details>
             </div>
-          ) : null}
-
-          {state.isMyTurn && activeDraftStep.kind === 'pick-line' ? (
-            <div className="panel draft-panel">
-              <p>Pattern lines that can hold {colorLabel(activeDraftStep.color)} tiles are highlighted.</p>
-              <button
-                type="button"
-                className="btn ghost compact"
-                onClick={() =>
-                  updateDraftStep({
-                    kind: 'pick-color',
-                    source: activeDraftStep.source,
-                    factoryIndex: activeDraftStep.factoryIndex,
-                  })
-                }
-              >
-                Back
-              </button>
-            </div>
-          ) : null}
-
-          <FactoryDisplay
-            factories={game.factories ?? []}
-            center={game.center ?? []}
-            centerHasStartingMarker={game.centerHasStartingMarker}
-            interactive={state.isMyTurn && activeDraftStep.kind === 'pick-source'}
-            selectedFactoryIndex={selectedFactoryIndex}
-            onSelectFactory={selectFactory}
-            onSelectCenter={selectCenter}
-          />
-
-          <div className="boards-stack">
-            {boardPlayers.map((player) => (
-              <PlayerBoardView
-                key={player.id}
-                name={player.name}
-                board={game.boards[player.id] ?? emptyBoard()}
-                compact={player.id !== state.selfId}
-                highlight={player.id === state.selfId}
-                selectableLines={
-                  state.isMyTurn && player.id === state.selfId && activeDraftStep.kind === 'pick-line'
-                    ? lineChoices
-                    : undefined
-                }
-                onSelectLine={
-                  state.isMyTurn && player.id === state.selfId && activeDraftStep.kind === 'pick-line'
-                    ? selectLine
-                    : undefined
-                }
-              />
-            ))}
           </div>
         </>
       ) : null}
@@ -348,9 +283,6 @@ export function RoomScreen({ state, error, onSend, onLeave }: RoomScreenProps) {
             <p className="hint">Waiting for the host to start a new game.</p>
           )}
         </div>
-      ) : null}
-      {inGame && game?.phase === 'drafting' ? (
-        <div className="panel log-panel"><h3>Move log</h3>{log.length === 0 ? <p className="hint">Your moves will appear here.</p> : <ol className="move-log">{log.map((e, i) => <li key={i}>{e}</li>)}</ol>}</div>
       ) : null}
       <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </section>

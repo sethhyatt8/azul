@@ -17,8 +17,8 @@ type PlayerBoardViewProps = {
 
 export function PlayerBoardView({ board, name, compact, highlight, selectableLines, onSelectLine, isCurrent, onSelectFloor, floorSelectable }: PlayerBoardViewProps) {
   const picking = Boolean(onSelectLine && selectableLines)
-  const tileSize = compact ? 22 : 26
-  const floorSize = compact ? 20 : 24
+  const tileSize = compact ? 19 : 23
+  const floorSize = compact ? 17 : 20
   return (
     <div className={`player-board${compact ? ' compact' : ''}${highlight ? ' highlight' : ''}${isCurrent ? ' current' : ''}`} data-testid="player-board">
       <div className="player-board-header">
